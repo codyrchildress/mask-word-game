@@ -1,0 +1,486 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  min-height: 100vh;
+  color: #fff;
+}
+
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Screen Management */
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  animation: fadeIn 0.3s ease;
+}
+
+.screen.active {
+  display: flex;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Typography */
+h1 {
+  font-size: 3rem;
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+h2 {
+  font-size: 2rem;
+  margin-bottom: 20px;
+  color: #00d4ff;
+}
+
+h3 {
+  font-size: 1rem;
+  color: #888;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  color: #888;
+  margin-bottom: 40px;
+  font-size: 1.1rem;
+}
+
+/* Buttons */
+.btn {
+  padding: 15px 30px;
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-secondary {
+  background: #2a2a4a;
+  color: #fff;
+  border: 2px solid #00d4ff;
+}
+
+.btn-secondary:hover {
+  background: #3a3a6a;
+}
+
+.btn-small {
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+
+/* Menu Screen */
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.divider {
+  text-align: center;
+  color: #666;
+  position: relative;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40%;
+  height: 1px;
+  background: #333;
+}
+
+.divider::before { left: 0; }
+.divider::after { right: 0; }
+
+.join-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+input[type="text"] {
+  padding: 15px;
+  font-size: 1.1rem;
+  border: 2px solid #333;
+  border-radius: 8px;
+  background: #1a1a2e;
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 4px;
+}
+
+input[type="text"]:focus {
+  outline: none;
+  border-color: #00d4ff;
+}
+
+input[type="text"]::placeholder {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.error-message {
+  color: #ff4757;
+  margin-top: 15px;
+  min-height: 20px;
+}
+
+/* Waiting Screen */
+.room-code-display {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.code-box {
+  font-size: 2.5rem;
+  letter-spacing: 8px;
+  padding: 20px 40px;
+  background: #2a2a4a;
+  border-radius: 12px;
+  margin: 15px 0;
+  font-family: monospace;
+  color: #00d4ff;
+  border: 2px dashed #00d4ff;
+}
+
+.loader {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #333;
+  border-top-color: #00d4ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Game Screen */
+#game-screen {
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 20px;
+  background: #2a2a4a;
+  border-radius: 12px;
+  margin-bottom: 30px;
+}
+
+.round-info {
+  font-size: 1.2rem;
+  color: #00d4ff;
+}
+
+.score-info {
+  font-size: 1.1rem;
+}
+
+.game-area {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  margin-bottom: 30px;
+}
+
+.word-section {
+  text-align: center;
+  padding: 25px;
+  background: #2a2a4a;
+  border-radius: 12px;
+}
+
+.opponent-section {
+  border: 2px solid #7b2cbf;
+}
+
+.your-section {
+  border: 2px solid #00d4ff;
+}
+
+.word-display {
+  font-size: 2rem;
+  letter-spacing: 8px;
+  font-family: monospace;
+  padding: 20px;
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.word-display.your-word {
+  color: #00d4ff;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: #666;
+  margin-top: 10px;
+}
+
+.guess-section {
+  width: 100%;
+  text-align: center;
+}
+
+.turn-indicator {
+  font-size: 1.3rem;
+  margin-bottom: 15px;
+  padding: 10px 20px;
+  border-radius: 20px;
+  display: inline-block;
+}
+
+.turn-indicator.your-turn {
+  background: rgba(0, 212, 255, 0.2);
+  color: #00d4ff;
+}
+
+.turn-indicator.opponent-turn {
+  background: rgba(123, 44, 191, 0.2);
+  color: #7b2cbf;
+}
+
+.guess-input-wrapper {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.guess-input-wrapper input {
+  flex: 1;
+  text-transform: uppercase;
+}
+
+.feedback {
+  min-height: 24px;
+  font-size: 1rem;
+}
+
+.feedback.wrong {
+  color: #ff4757;
+}
+
+.feedback.correct {
+  color: #2ed573;
+}
+
+/* Round End / Game End Screens */
+#round-end-screen,
+#game-end-screen,
+#disconnect-screen {
+  text-align: center;
+}
+
+.score-display,
+.final-score {
+  margin: 30px 0;
+  padding: 20px 40px;
+  background: #2a2a4a;
+  border-radius: 12px;
+}
+
+.score-display span,
+.final-score span {
+  font-size: 1.2rem;
+  margin: 0 20px;
+}
+
+.score-numbers {
+  font-size: 3rem;
+  color: #00d4ff;
+  margin-top: 10px;
+}
+
+#round-result-title.win {
+  color: #2ed573;
+}
+
+#round-result-title.lose {
+  color: #ff4757;
+}
+
+#game-result-title.win {
+  color: #2ed573;
+}
+
+#game-result-title.lose {
+  color: #ff4757;
+}
+
+#game-result-title.tie {
+  color: #ffa502;
+}
+
+/* Letter Animation */
+@keyframes revealLetter {
+  0% { transform: scale(1); color: inherit; }
+  50% { transform: scale(1.3); color: #ff4757; }
+  100% { transform: scale(1); color: #ff4757; }
+}
+
+.letter-revealed {
+  animation: revealLetter 0.5s ease;
+  color: #ff4757 !important;
+}
+
+/* Selectable Letters */
+.letter-box {
+  display: inline-block;
+  padding: 8px 12px;
+  margin: 0 4px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.letter-box.selectable {
+  background: rgba(0, 212, 255, 0.1);
+  border: 2px solid #00d4ff;
+  cursor: pointer;
+}
+
+.letter-box.selectable:hover {
+  background: rgba(0, 212, 255, 0.3);
+  transform: scale(1.1);
+}
+
+.letter-box.revealed {
+  background: rgba(255, 71, 87, 0.2);
+  border: 2px solid #ff4757;
+  color: #ff4757;
+}
+
+.letter-box.hidden {
+  color: #00d4ff;
+}
+
+.your-section.selecting {
+  border-color: #ffa502;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 165, 2, 0.4); }
+  50% { box-shadow: 0 0 20px 10px rgba(255, 165, 2, 0.2); }
+}
+
+.turn-indicator.select-letter {
+  background: rgba(255, 165, 2, 0.2);
+  color: #ffa502;
+}
+
+.hint.highlight {
+  color: #ffa502;
+  font-weight: bold;
+}
+
+/* Rules Section */
+.rules-section {
+  margin-top: 30px;
+  padding: 20px;
+  background: rgba(42, 42, 74, 0.5);
+  border-radius: 12px;
+  border: 1px solid #333;
+  width: 100%;
+}
+
+.rules-section h4 {
+  color: #888;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.rules-section ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.rules-section li {
+  color: #aaa;
+  font-size: 0.85rem;
+  padding: 6px 0;
+  padding-left: 20px;
+  position: relative;
+}
+
+.rules-section li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  background: #00d4ff;
+  border-radius: 50%;
+}
+
+.rules-section li strong {
+  color: #fff;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  h1 { font-size: 2.2rem; }
+  .code-box { font-size: 1.8rem; padding: 15px 25px; }
+  .word-display { font-size: 1.5rem; letter-spacing: 5px; }
+  .guess-input-wrapper { flex-direction: column; }
+}

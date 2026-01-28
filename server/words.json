@@ -1,0 +1,38 @@
+{
+  "round1": [
+    "apple", "beach", "chair", "dance", "eagle",
+    "flame", "grape", "house", "image", "jelly",
+    "knife", "lemon", "music", "noble", "ocean",
+    "piano", "queen", "river", "stone", "tiger",
+    "uncle", "voice", "whale", "youth", "zebra",
+    "bread", "cloud", "dream", "earth", "frost",
+    "ghost", "heart", "juice", "light", "money",
+    "night", "peace", "quiet", "storm", "train",
+    "water", "angel", "brain", "candy", "diary",
+    "entry", "fairy", "giant", "honey", "ivory"
+  ],
+  "round2": [
+    "bridge", "castle", "danger", "engine", "forest",
+    "garden", "heaven", "island", "jungle", "knight",
+    "lawyer", "market", "nature", "orange", "palace",
+    "rabbit", "safari", "temple", "unique", "velvet",
+    "wonder", "yellow", "zombie", "anchor", "basket",
+    "candle", "donkey", "falcon", "ginger", "hammer",
+    "jacket", "kitten", "lantern", "marble", "noodle",
+    "pencil", "puzzle", "remedy", "salmon", "tennis",
+    "tunnel", "voyage", "winter", "branch", "cosmic",
+    "dinner", "escape", "finger", "golden", "honest"
+  ],
+  "round3": [
+    "airplane", "bamboo", "calendar", "database", "elephant",
+    "familiar", "gardener", "handbook", "internet", "jellyfish",
+    "keyboard", "landmark", "magazine", "navigate", "obstacle",
+    "paradise", "quarters", "railroad", "sandwich", "treasure",
+    "umbrella", "vacation", "watchdog", "xylophone", "yardstick",
+    "absolute", "building", "champion", "delivery", "engineer",
+    "firework", "graduate", "hospital", "identity", "jackpot",
+    "kangaroo", "language", "medicine", "neighbor", "original",
+    "password", "question", "remember", "shoulder", "together",
+    "universe", "villager", "woodland", "yourself", "zeppelin"
+  ]
+}

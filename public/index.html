@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mask Word Game</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Menu Screen -->
+    <div id="menu-screen" class="screen active">
+      <h1>Mask Word</h1>
+      <p class="subtitle">A 2-Player Word Guessing Game</p>
+
+      <div class="menu-buttons">
+        <button id="create-room-btn" class="btn btn-primary">Create Room</button>
+        <div class="divider">or</div>
+        <div class="join-section">
+          <input type="text" id="room-code-input" placeholder="Enter Room Code" maxlength="6">
+          <button id="join-room-btn" class="btn btn-secondary">Join Room</button>
+        </div>
+      </div>
+
+      <div id="menu-error" class="error-message"></div>
+    </div>
+
+    <!-- Waiting Room Screen -->
+    <div id="waiting-screen" class="screen">
+      <h2>Waiting for Opponent</h2>
+      <div class="room-code-display">
+        <p>Share this code with your friend:</p>
+        <div id="display-room-code" class="code-box">------</div>
+        <button id="copy-code-btn" class="btn btn-small">Copy Code</button>
+      </div>
+      <div class="loader"></div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="screen">
+      <div class="game-header">
+        <div class="round-info">Round <span id="current-round">1</span>/3</div>
+        <div class="score-info">
+          You: <span id="your-score">0</span> - <span id="opponent-score">0</span> :Opponent
+        </div>
+      </div>
+
+      <div class="game-area">
+        <div class="word-section opponent-section">
+          <h3>Opponent's Word</h3>
+          <div id="opponent-word" class="word-display">_ _ _ _ _</div>
+          <p class="hint">Guess this word!</p>
+        </div>
+
+        <div class="word-section your-section">
+          <h3>Your Word</h3>
+          <div id="your-word" class="word-display your-word">? ? ? ? ?</div>
+          <p id="your-word-hint" class="hint">You choose which letter to reveal when opponent guesses wrong</p>
+        </div>
+      </div>
+
+      <div class="guess-section">
+        <div id="turn-indicator" class="turn-indicator">Your turn!</div>
+        <div class="guess-input-wrapper">
+          <input type="text" id="guess-input" placeholder="Enter your guess..." autocomplete="off">
+          <button id="guess-btn" class="btn btn-primary">Guess</button>
+        </div>
+        <div id="guess-feedback" class="feedback"></div>
+      </div>
+
+      <div class="rules-section">
+        <h4>How to Play</h4>
+        <ul>
+          <li>Each player has a secret word the other must guess</li>
+          <li>Take turns guessing your opponent's word</li>
+          <li><strong>Correct guess:</strong> You win the round!</li>
+          <li><strong>Wrong guess:</strong> You must reveal one letter of your word to your opponent</li>
+          <li>First to guess correctly wins the round</li>
+          <li>Play 3 rounds - words get longer each round</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Round End Screen -->
+    <div id="round-end-screen" class="screen">
+      <h2 id="round-result-title">Round Complete!</h2>
+      <p id="round-result-text"></p>
+      <p id="round-word-reveal"></p>
+      <div class="score-display">
+        <span>You: <span id="round-your-score">0</span></span>
+        <span>Opponent: <span id="round-opponent-score">0</span></span>
+      </div>
+      <button id="next-round-btn" class="btn btn-primary">Next Round</button>
+    </div>
+
+    <!-- Game End Screen -->
+    <div id="game-end-screen" class="screen">
+      <h2 id="game-result-title">Game Over!</h2>
+      <p id="game-result-text"></p>
+      <div class="final-score">
+        <span>Final Score</span>
+        <div class="score-numbers">
+          <span id="final-your-score">0</span> - <span id="final-opponent-score">0</span>
+        </div>
+      </div>
+      <button id="play-again-btn" class="btn btn-primary">Play Again</button>
+    </div>
+
+    <!-- Disconnection Screen -->
+    <div id="disconnect-screen" class="screen">
+      <h2>Opponent Disconnected</h2>
+      <p>Your opponent has left the game.</p>
+      <button id="back-to-menu-btn" class="btn btn-primary">Back to Menu</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

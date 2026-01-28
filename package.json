@@ -1,0 +1,16 @@
+{
+  "name": "mask-word-game",
+  "version": "1.0.0",
+  "description": "A 2-player online word guessing game",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "keywords": ["game", "word", "multiplayer", "socket.io"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2"
+  }
+}
