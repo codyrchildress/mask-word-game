@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technical Documentation — Mask Word</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button class="sidebar-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>Mask Word</h2>
+        <div class="subtitle">Documentation</div>
+      </div>
+      <nav>
+        <a href="index.html">Home</a>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Game Design</div>
+          <a href="game-design.html#overview">Overview</a>
+          <a href="game-design.html#core-mechanics">Core Mechanics</a>
+          <a href="game-design.html#rounds">Rounds &amp; Difficulty</a>
+          <a href="game-design.html#scoring">Scoring &amp; Winning</a>
+          <a href="game-design.html#ux-design">UX &amp; Visual Design</a>
+          <a href="game-design.html#game-flow">Full Game Flow</a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Technical Docs</div>
+          <a href="technical.html#architecture" class="active">Architecture</a>
+          <a href="technical.html#server">Server</a>
+          <a href="technical.html#client">Client</a>
+          <a href="technical.html#socket-events">Socket Events</a>
+          <a href="technical.html#data-models">Data Models</a>
+          <a href="technical.html#deployment">Deployment</a>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+        <div class="page-header">
+          <span class="badge badge-cyan">Technical</span>
+          <h1>Technical Documentation</h1>
+          <p>Architecture, internals, Socket.io event reference, data models, and deployment guide.</p>
+        </div>
+
+        <!-- ARCHITECTURE -->
+        <h2 id="architecture">Architecture</h2>
+
+        <h3>Overview</h3>
+        <p>Mask Word uses a <strong>client-server architecture</strong> with the server as the single source of truth. All game logic runs on the server; the client is a thin presentation layer that sends user actions and renders state updates.</p>
+
+        <pre><code>┌─────────────┐     Socket.io      ┌─────────────────┐
+│   Client    │ ◄──────────────► │     Server      │
+│  (Browser)  │    WebSocket      │   (Node.js)     │
+│             │                   │                 │
+│  index.html │                   │  Express        │
+│  game.js    │                   │  Socket.io      │
+│  style.css  │                   │  GameManager    │
+└─────────────┘                   │  Game instances │
+                                  └─────────────────┘</code></pre>
+
+        <h3>Design Decisions</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Decision</th>
+              <th>Rationale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Server-authoritative state</td>
+              <td>Prevents cheating. Clients never see the opponent's word directly.</td>
+            </tr>
+            <tr>
+              <td>In-memory storage</td>
+              <td>Games are ephemeral — no need for persistence. Simplifies deployment.</td>
+            </tr>
+            <tr>
+              <td>No frontend framework</td>
+              <td>The UI is simple enough that vanilla JS is cleaner and faster than React/Vue overhead.</td>
+            </tr>
+            <tr>
+              <td>Socket.io over raw WebSocket</td>
+              <td>Automatic reconnection, room management, and fallback to polling.</td>
+            </tr>
+            <tr>
+              <td>Static word list (JSON)</td>
+              <td>Curated words ensure fair gameplay. No API dependency.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Project Structure</h3>
+        <pre><code>mask-word-game/
+├── server/
+│   ├── index.js          # Express + Socket.io server, event handlers
+│   ├── game.js           # Game and GameManager classes
+│   └── words.json        # Word lists (150 words, 3 difficulty tiers)
+├── public/
+│   ├── index.html        # Game UI (6 screens)
+│   ├── game.js           # Client-side Socket.io logic
+│   └── style.css         # Styling, animations, responsive layout
+├── docs/                 # Documentation website (you are here)
+├── package.json
+└── .gitignore</code></pre>
+
+        <!-- SERVER -->
+        <h2 id="server">Server</h2>
+
+        <h3>Entry Point: <code>server/index.js</code></h3>
+        <p>Sets up Express to serve static files from <code>public/</code> and initializes a Socket.io server. All game events are handled through Socket.io event listeners.</p>
+
+        <h4>Server Setup</h4>
+        <pre><code>const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+app.use(express.static('public'));
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT);</code></pre>
+
+        <h4>Event Handler Pattern</h4>
+        <p>Each Socket.io event follows the same pattern: validate input, update game state, emit results to relevant players.</p>
+
+        <pre><code>io.on('connection', (socket) => {
+  socket.on('event-name', (data) => {
+    // 1. Validate
+    // 2. Update game state
+    // 3. Emit to room/player
+  });
+});</code></pre>
+
+        <h3>Game Logic: <code>server/game.js</code></h3>
+        <p>Contains two classes that manage all game state.</p>
+
+        <h4>GameManager Class</h4>
+        <p>Singleton that manages all active game rooms.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>createRoom()</code></td>
+              <td>Generates a unique 6-character room code and creates a new Game instance</td>
+            </tr>
+            <tr>
+              <td><code>joinRoom(code, playerId)</code></td>
+              <td>Adds a player to an existing room. Returns error if room is full or not found.</td>
+            </tr>
+            <tr>
+              <td><code>getGame(code)</code></td>
+              <td>Returns the Game instance for a room code</td>
+            </tr>
+            <tr>
+              <td><code>getPlayerRoom(playerId)</code></td>
+              <td>Looks up which room a player belongs to</td>
+            </tr>
+            <tr>
+              <td><code>removePlayer(playerId)</code></td>
+              <td>Removes a player and cleans up empty rooms</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <p><strong>Room code generation:</strong> Codes use characters <code>ABCDEFGHJKMNPQRSTUVWXYZ23456789</code> — excluding 0, O, 1, I, and L to avoid confusion when sharing codes verbally or via text.</p>
+        </div>
+
+        <h4>Game Class</h4>
+        <p>Represents a single game session between two players.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>addPlayer(playerId)</code></td>
+              <td>Registers a player (max 2). Returns false if room is full.</td>
+            </tr>
+            <tr>
+              <td><code>startGame()</code></td>
+              <td>Assigns words for round 1, randomly selects first guesser</td>
+            </tr>
+            <tr>
+              <td><code>makeGuess(playerId, guess)</code></td>
+              <td>Processes a guess. Returns <code>{ correct, roundOver }</code></td>
+            </tr>
+            <tr>
+              <td><code>selectLetterToReveal(playerId, index)</code></td>
+              <td>Reveals a letter at the given index. Returns success/failure.</td>
+            </tr>
+            <tr>
+              <td><code>nextRound()</code></td>
+              <td>Advances to the next round, assigns new words</td>
+            </tr>
+            <tr>
+              <td><code>getGameState(playerId)</code></td>
+              <td>Returns a player-specific view of the game (hides opponent's unrevealed letters)</td>
+            </tr>
+            <tr>
+              <td><code>getWinner()</code></td>
+              <td>Calculates the overall winner after all rounds</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h4>State Properties</h4>
+        <pre><code>{
+  players: ['socketId1', 'socketId2'],
+  words: { socketId1: 'apple', socketId2: 'beach' },
+  revealedLetters: { socketId1: [false,false,false,false,false], socketId2: [...] },
+  scores: { socketId1: 0, socketId2: 0 },
+  currentRound: 1,          // 1-3
+  currentGuesser: 'socketId1',
+  waitingForReveal: false,   // true when selector must pick a letter
+  roundOver: false,
+  gameOver: false,
+  totalLettersRevealed: { socketId1: 0, socketId2: 0 }
+}</code></pre>
+
+        <h3>Word List: <code>server/words.json</code></h3>
+        <pre><code>{
+  "round1": ["apple", "beach", ...],   // 50 words, 5-6 letters
+  "round2": ["bridge", "castle", ...], // 50 words, 6-8 letters
+  "round3": ["airplane", "elephant", ...] // 50 words, 8-10 letters
+}</code></pre>
+
+        <!-- CLIENT -->
+        <h2 id="client">Client</h2>
+
+        <h3>HTML Structure: <code>public/index.html</code></h3>
+        <p>Six screen sections, only one visible at a time. Screen transitions are handled by adding/removing a <code>hidden</code> class.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Screen ID</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>#menu-screen</code></td>
+              <td>Room creation and joining</td>
+            </tr>
+            <tr>
+              <td><code>#waiting-screen</code></td>
+              <td>Waiting for opponent with room code display</td>
+            </tr>
+            <tr>
+              <td><code>#game-screen</code></td>
+              <td>Active gameplay</td>
+            </tr>
+            <tr>
+              <td><code>#round-end-screen</code></td>
+              <td>Round results</td>
+            </tr>
+            <tr>
+              <td><code>#game-end-screen</code></td>
+              <td>Final game results</td>
+            </tr>
+            <tr>
+              <td><code>#disconnect-screen</code></td>
+              <td>Opponent disconnection notice</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Client Logic: <code>public/game.js</code></h3>
+
+        <h4>Screen Management</h4>
+        <pre><code>function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById(screenId).classList.remove('hidden');
+}</code></pre>
+
+        <h4>Game State Rendering</h4>
+        <p>The <code>updateGameUI(state)</code> function receives the game state from the server and updates all UI elements:</p>
+        <ul>
+          <li><strong>Opponent's word</strong>: Displayed with underscores for unrevealed letters and actual characters for revealed ones</li>
+          <li><strong>Player's word</strong>: Fully visible, with clickable letters during the selection phase</li>
+          <li><strong>Turn indicator</strong>: Color-coded banner showing current turn state</li>
+          <li><strong>Scores and round info</strong>: Updated from the state object</li>
+          <li><strong>Input controls</strong>: Enabled/disabled based on whose turn it is</li>
+        </ul>
+
+        <h4>Key Functions</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>Function</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>showScreen(id)</code></td>
+              <td>Switches visible screen</td>
+            </tr>
+            <tr>
+              <td><code>updateGameUI(state)</code></td>
+              <td>Renders full game state to the DOM</td>
+            </tr>
+            <tr>
+              <td><code>renderYourWord(word, revealed, selectable)</code></td>
+              <td>Renders the player's word with optional clickable letters</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Styling: <code>public/style.css</code></h3>
+        <p>Key CSS features:</p>
+        <ul>
+          <li><strong>Gradient backgrounds</strong>: <code>linear-gradient(135deg, #1a1a2e, #16213e)</code></li>
+          <li><strong>Animations</strong>: Fade-in for screen transitions, pulse animation for selection state</li>
+          <li><strong>Flexbox layout</strong>: Centered content with responsive stacking</li>
+          <li><strong>Monospace word display</strong>: Letters shown in fixed-width font with consistent spacing</li>
+          <li><strong>Mobile breakpoint</strong>: 480px with adjusted sizes and padding</li>
+        </ul>
+
+        <!-- SOCKET EVENTS -->
+        <h2 id="socket-events">Socket Events</h2>
+
+        <h3>Client to Server</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Payload</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>create-room</code></td>
+              <td><em>none</em></td>
+              <td>Request to create a new game room</td>
+            </tr>
+            <tr>
+              <td><code>join-room</code></td>
+              <td><code>{ code: string }</code></td>
+              <td>Request to join an existing room by code</td>
+            </tr>
+            <tr>
+              <td><code>submit-guess</code></td>
+              <td><code>{ guess: string }</code></td>
+              <td>Submit a word guess (trimmed, lowercased server-side)</td>
+            </tr>
+            <tr>
+              <td><code>select-letter</code></td>
+              <td><code>{ index: number }</code></td>
+              <td>Select a letter position to reveal to opponent</td>
+            </tr>
+            <tr>
+              <td><code>next-round</code></td>
+              <td><em>none</em></td>
+              <td>Signal readiness to proceed to next round</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Server to Client</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Payload</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>room-created</code></td>
+              <td><code>{ code: string }</code></td>
+              <td>Room successfully created, includes room code</td>
+            </tr>
+            <tr>
+              <td><code>game-started</code></td>
+              <td><code>GameState</code></td>
+              <td>Both players connected, game begins</td>
+            </tr>
+            <tr>
+              <td><code>game-update</code></td>
+              <td><code>GameState</code></td>
+              <td>Game state changed (after guess, letter reveal, etc.)</td>
+            </tr>
+            <tr>
+              <td><code>round-over</code></td>
+              <td><code>{ winner, word, scores }</code></td>
+              <td>A player guessed correctly, round is complete</td>
+            </tr>
+            <tr>
+              <td><code>game-over</code></td>
+              <td><code>{ winner, scores, tiebreaker }</code></td>
+              <td>All 3 rounds complete, final results</td>
+            </tr>
+            <tr>
+              <td><code>error</code></td>
+              <td><code>{ message: string }</code></td>
+              <td>Validation error (room not found, room full, etc.)</td>
+            </tr>
+            <tr>
+              <td><code>opponent-disconnected</code></td>
+              <td><em>none</em></td>
+              <td>The other player left the game</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>GameState Object (per-player view)</h3>
+        <p>The <code>getGameState(playerId)</code> method returns a <strong>player-specific</strong> view. Each player only sees their own word in full and the opponent's word with unrevealed letters masked.</p>
+
+        <pre><code>{
+  currentRound: 1,
+  isYourTurn: true,
+  waitingForReveal: false,
+  opponentWord: ['_', '_', 'a', '_', '_'],  // masked
+  yourWord: 'beach',                         // full word
+  yourRevealed: [false, true, false, false, false],
+  scores: { you: 0, opponent: 0 },
+  roundOver: false,
+  gameOver: false
+}</code></pre>
+
+        <div class="callout">
+          <p><strong>Security note:</strong> The opponent's full word is never sent to the client. The server only sends the masked array with revealed letters filled in. This prevents cheating via browser dev tools.</p>
+        </div>
+
+        <!-- DATA MODELS -->
+        <h2 id="data-models">Data Models</h2>
+
+        <h3>Game Instance</h3>
+        <pre><code>class Game {
+  players          // string[] — Socket IDs (max 2)
+  words            // { [socketId]: string } — assigned words
+  revealedLetters  // { [socketId]: boolean[] } — reveal state per letter
+  scores           // { [socketId]: number } — round wins
+  currentRound     // number (1-3)
+  currentGuesser   // string — socket ID of current guesser
+  waitingForReveal // boolean — selector must pick a letter
+  roundOver        // boolean
+  gameOver         // boolean
+  totalLettersRevealed // { [socketId]: number } — tiebreaker counter
+}</code></pre>
+
+        <h3>GameManager Instance</h3>
+        <pre><code>class GameManager {
+  games       // Map&lt;string, Game&gt; — room code to Game
+  playerRooms // Map&lt;string, string&gt; — socket ID to room code
+}</code></pre>
+
+        <h3>Word List Structure</h3>
+        <pre><code>// words.json
+{
+  "round1": string[],  // 50 words, 5-6 chars
+  "round2": string[],  // 50 words, 6-8 chars
+  "round3": string[]   // 50 words, 8-10 chars
+}</code></pre>
+
+        <!-- DEPLOYMENT -->
+        <h2 id="deployment">Deployment</h2>
+
+        <h3>Requirements</h3>
+        <ul>
+          <li><strong>Node.js</strong> 14+ (uses CommonJS modules)</li>
+          <li><strong>npm</strong> for dependency installation</li>
+          <li>No database required</li>
+          <li>No build step — source files are served directly</li>
+        </ul>
+
+        <h3>Environment Variables</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Variable</th>
+              <th>Default</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>PORT</code></td>
+              <td><code>3000</code></td>
+              <td>HTTP server listen port</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Local Development</h3>
+        <pre><code># Install dependencies
+npm install
+
+# Start the server
+npm start
+
+# Server runs at http://localhost:3000</code></pre>
+
+        <h3>Production Deployment</h3>
+        <p>The app can be deployed to any Node.js hosting platform:</p>
+
+        <h4>Generic</h4>
+        <pre><code># Set the port via environment variable
+PORT=8080 npm start</code></pre>
+
+        <h4>Docker</h4>
+        <pre><code>FROM node:18-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --production
+COPY . .
+EXPOSE 3000
+CMD ["node", "server/index.js"]</code></pre>
+
+        <h3>Scaling Considerations</h3>
+        <div class="callout warning">
+          <p><strong>Single-process limitation:</strong> Game state is stored in memory, so the app runs on a single Node.js process. Horizontal scaling would require a shared state store (e.g., Redis) and Socket.io adapter. For most use cases, a single process handles hundreds of concurrent games comfortably.</p>
+        </div>
+
+        <h3>Monitoring</h3>
+        <p>The server logs key events to stdout:</p>
+        <ul>
+          <li>Player connections and disconnections</li>
+          <li>Room creation and joining</li>
+          <li>Game start and end events</li>
+        </ul>
+        <p>For production monitoring, consider adding a health check endpoint and structured logging.</p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

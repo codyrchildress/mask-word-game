@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mask Word — Documentation</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button class="sidebar-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>Mask Word</h2>
+        <div class="subtitle">Documentation</div>
+      </div>
+      <nav>
+        <a href="index.html" class="active">Home</a>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Game Design</div>
+          <a href="game-design.html#overview">Overview</a>
+          <a href="game-design.html#core-mechanics">Core Mechanics</a>
+          <a href="game-design.html#rounds">Rounds &amp; Difficulty</a>
+          <a href="game-design.html#scoring">Scoring &amp; Winning</a>
+          <a href="game-design.html#ux-design">UX &amp; Visual Design</a>
+          <a href="game-design.html#game-flow">Full Game Flow</a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Technical Docs</div>
+          <a href="technical.html#architecture">Architecture</a>
+          <a href="technical.html#server">Server</a>
+          <a href="technical.html#client">Client</a>
+          <a href="technical.html#socket-events">Socket Events</a>
+          <a href="technical.html#data-models">Data Models</a>
+          <a href="technical.html#deployment">Deployment</a>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="hero">
+        <h1>Mask Word</h1>
+        <p>A real-time 2-player word guessing game where strategy meets vocabulary. Guess your opponent's word while protecting your own.</p>
+        <div class="hero-links">
+          <a href="game-design.html" class="btn-primary">Game Design Doc</a>
+          <a href="technical.html" class="btn-secondary">Technical Docs</a>
+        </div>
+      </div>
+
+      <div class="content">
+        <h2>What is Mask Word?</h2>
+        <p>Mask Word is a turn-based multiplayer word game where two players each receive a secret word and must guess their opponent's word before the opponent guesses theirs. Every wrong guess forces the opponent to reveal a letter, creating a strategic balance between guessing aggressively and playing defensively.</p>
+
+        <div class="card-grid">
+          <div class="card">
+            <h3>Real-Time Multiplayer</h3>
+            <p>WebSocket-powered gameplay with instant turn updates and live game state synchronization between both players.</p>
+          </div>
+          <div class="card">
+            <h3>Progressive Difficulty</h3>
+            <p>Three rounds with increasing word length — from 5-letter warm-ups to 10-letter challenges.</p>
+          </div>
+          <div class="card">
+            <h3>Strategic Depth</h3>
+            <p>Choose which letters to reveal wisely. The tiebreaker rewards players who protect their word the best.</p>
+          </div>
+          <div class="card">
+            <h3>Zero Setup</h3>
+            <p>No accounts, no database. Create a room, share the code, and start playing in seconds.</p>
+          </div>
+        </div>
+
+        <h2>Quick Start</h2>
+
+        <pre><code>npm install
+npm start</code></pre>
+        <p>Open <code>http://localhost:3000</code> in two browser tabs. Create a room in one tab, join with the code in the other.</p>
+
+        <h2>Documentation</h2>
+
+        <div class="card-grid">
+          <a href="game-design.html" class="card" style="text-decoration: none;">
+            <h3>Game Design Document</h3>
+            <p>Complete game concept, mechanics, rules, scoring system, round structure, UX design, and player flow.</p>
+          </a>
+          <a href="technical.html" class="card" style="text-decoration: none;">
+            <h3>Technical Documentation</h3>
+            <p>Architecture overview, server and client internals, Socket.io event reference, data models, and deployment guide.</p>
+          </a>
+        </div>
+
+        <h2>Tech Stack</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Technology</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Runtime</td>
+              <td>Node.js</td>
+              <td>Server-side JavaScript execution</td>
+            </tr>
+            <tr>
+              <td>HTTP Server</td>
+              <td>Express 4.x</td>
+              <td>Static file serving and HTTP handling</td>
+            </tr>
+            <tr>
+              <td>Real-time</td>
+              <td>Socket.io 4.x</td>
+              <td>WebSocket communication for multiplayer</td>
+            </tr>
+            <tr>
+              <td>Frontend</td>
+              <td>Vanilla JS/CSS</td>
+              <td>Game UI with no framework dependencies</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
