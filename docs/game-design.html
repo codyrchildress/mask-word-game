@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Design Document — Mask Word</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button class="sidebar-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h2>Mask Word</h2>
+        <div class="subtitle">Documentation</div>
+      </div>
+      <nav>
+        <a href="index.html">Home</a>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Game Design</div>
+          <a href="game-design.html#overview" class="active">Overview</a>
+          <a href="game-design.html#core-mechanics">Core Mechanics</a>
+          <a href="game-design.html#rounds">Rounds &amp; Difficulty</a>
+          <a href="game-design.html#scoring">Scoring &amp; Winning</a>
+          <a href="game-design.html#ux-design">UX &amp; Visual Design</a>
+          <a href="game-design.html#game-flow">Full Game Flow</a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Technical Docs</div>
+          <a href="technical.html#architecture">Architecture</a>
+          <a href="technical.html#server">Server</a>
+          <a href="technical.html#client">Client</a>
+          <a href="technical.html#socket-events">Socket Events</a>
+          <a href="technical.html#data-models">Data Models</a>
+          <a href="technical.html#deployment">Deployment</a>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+        <div class="page-header">
+          <span class="badge badge-purple">Game Design</span>
+          <h1>Game Design Document</h1>
+          <p>Complete design specification for Mask Word — concept, mechanics, rules, scoring, and player experience.</p>
+        </div>
+
+        <!-- OVERVIEW -->
+        <h2 id="overview">Overview</h2>
+
+        <h3>Concept</h3>
+        <p>Mask Word is a competitive 2-player word guessing game played in real time over the internet. Each player is assigned a secret word that their opponent must guess. The "mask" refers to the hidden letters of each word — they start fully masked and are progressively revealed through gameplay.</p>
+
+        <h3>Genre &amp; Audience</h3>
+        <ul>
+          <li><strong>Genre</strong>: Casual multiplayer word/puzzle game</li>
+          <li><strong>Players</strong>: Exactly 2 per session</li>
+          <li><strong>Session length</strong>: 3-10 minutes</li>
+          <li><strong>Target audience</strong>: Word game enthusiasts, casual gamers, anyone who enjoys games like Wordle, Hangman, or 20 Questions</li>
+        </ul>
+
+        <h3>Design Pillars</h3>
+        <div class="card-grid">
+          <div class="card">
+            <h3>Simplicity</h3>
+            <p>Rules can be explained in 30 seconds. No tutorial needed — the UI guides the player through every step.</p>
+          </div>
+          <div class="card">
+            <h3>Strategy</h3>
+            <p>Choosing which letter to reveal is a meaningful defensive decision. Revealing common letters gives away less than rare ones.</p>
+          </div>
+          <div class="card">
+            <h3>Speed</h3>
+            <p>Real-time turns keep both players engaged. No waiting for timers or complex setup — games start in seconds.</p>
+          </div>
+        </div>
+
+        <!-- CORE MECHANICS -->
+        <h2 id="core-mechanics">Core Mechanics</h2>
+
+        <h3>The Guessing Loop</h3>
+        <p>The central gameplay loop alternates between two roles:</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Action</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Guesser</strong></td>
+              <td>Submits a full word guess</td>
+              <td>Correct: wins the round. Wrong: opponent selects a letter to reveal.</td>
+            </tr>
+            <tr>
+              <td><strong>Selector</strong></td>
+              <td>Clicks a letter from their own word to reveal</td>
+              <td>The selected letter becomes visible to the guesser. Turn passes back to guesser.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <p><strong>Key insight:</strong> The guesser doesn't guess individual letters — they guess the <em>entire word</em>. This makes each guess a high-stakes decision. The letter reveals come from wrong guesses, not from the guesser choosing letters.</p>
+        </div>
+
+        <h3>Turn Structure</h3>
+        <p>Players alternate who guesses first each round. Within a round:</p>
+        <ol>
+          <li>The current guesser submits a word guess</li>
+          <li>If wrong, the <em>opponent</em> (selector) picks one unrevealed letter to show</li>
+          <li>The revealed letter appears in the guesser's view of the opponent's word</li>
+          <li>The guesser tries again with more information</li>
+          <li>This continues until someone guesses correctly</li>
+        </ol>
+
+        <h3>Word Assignment</h3>
+        <p>At the start of each round, the server randomly assigns each player a word from the appropriate difficulty pool. Words are:</p>
+        <ul>
+          <li>Common English words (no obscure vocabulary)</li>
+          <li>All lowercase</li>
+          <li>No proper nouns, hyphens, or spaces</li>
+          <li>Curated for fair gameplay — no words that are trivially guessable or impossibly obscure</li>
+        </ul>
+
+        <h3>Letter Revelation</h3>
+        <p>When a guesser guesses wrong, their opponent must reveal exactly one letter. The selector:</p>
+        <ul>
+          <li>Sees their own word with clickable letter boxes</li>
+          <li>Already-revealed letters are grayed out and unclickable</li>
+          <li>Clicks an unrevealed letter to reveal it</li>
+          <li>The letter's position and value become visible to the guesser</li>
+        </ul>
+
+        <div class="callout warning">
+          <p><strong>Strategic consideration:</strong> Selectors should reveal letters that give away the least information. Revealing a common letter like "E" is often safer than revealing a distinctive letter like "X" or "Q" that narrows down the word significantly.</p>
+        </div>
+
+        <!-- ROUNDS -->
+        <h2 id="rounds">Rounds &amp; Difficulty</h2>
+
+        <h3>Round Structure</h3>
+        <p>A complete game consists of <strong>3 rounds</strong>, with word difficulty increasing each round:</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Round</th>
+              <th>Word Length</th>
+              <th>Pool Size</th>
+              <th>Example Words</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-green">Round 1</span></td>
+              <td>5-6 letters</td>
+              <td>50 words</td>
+              <td>apple, beach, dance, flame, green</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-cyan">Round 2</span></td>
+              <td>6-8 letters</td>
+              <td>50 words</td>
+              <td>bridge, castle, harvest, journey, lantern</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-purple">Round 3</span></td>
+              <td>8-10 letters</td>
+              <td>50 words</td>
+              <td>airplane, elephant, firework, landscape, telegraph</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>The total word pool contains <strong>150 curated words</strong> across all three rounds.</p>
+
+        <h3>Difficulty Curve</h3>
+        <p>The increasing word length creates a natural difficulty curve:</p>
+        <ul>
+          <li><strong>Round 1</strong> — Warm-up. Short words with fewer possible guesses. Players learn the mechanics.</li>
+          <li><strong>Round 2</strong> — Intermediate. More letters mean more possible words and more reveals before a correct guess.</li>
+          <li><strong>Round 3</strong> — Challenge. Long words are harder to guess even with several letters revealed, making each letter choice critical.</li>
+        </ul>
+
+        <!-- SCORING -->
+        <h2 id="scoring">Scoring &amp; Winning</h2>
+
+        <h3>Primary Score</h3>
+        <p>Each round is worth <strong>1 point</strong> to the player who guesses correctly first. The game is best-of-3.</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Player wins 2+ rounds</td>
+              <td>That player wins the game</td>
+            </tr>
+            <tr>
+              <td>Players tie at 1-1 after round 2</td>
+              <td>Round 3 is the tiebreaker</td>
+            </tr>
+            <tr>
+              <td>Score is tied after all 3 rounds</td>
+              <td>Tiebreaker rules apply</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Tiebreaker: Letters Revealed</h3>
+        <p>If the round score is tied after all 3 rounds, the tiebreaker is the <strong>total number of letters revealed</strong> across all rounds. The player with <em>fewer</em> letters revealed wins.</p>
+
+        <div class="callout">
+          <p><strong>Why this works:</strong> Fewer letters revealed means the player's opponents needed more guesses to crack their words — indicating stronger defensive play and better letter selection strategy.</p>
+        </div>
+
+        <h3>Final Tie</h3>
+        <p>If the round score <em>and</em> the letters-revealed count are both tied, the game ends in a <strong>draw</strong>. This is rare but possible.</p>
+
+        <!-- UX DESIGN -->
+        <h2 id="ux-design">UX &amp; Visual Design</h2>
+
+        <h3>Visual Theme</h3>
+        <p>The game uses a dark, modern aesthetic with neon accents:</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Element</th>
+              <th>Color</th>
+              <th>Usage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Background</td>
+              <td><code>#1a1a2e</code> to <code>#16213e</code></td>
+              <td>Dark gradient background</td>
+            </tr>
+            <tr>
+              <td>Player accent</td>
+              <td><code>#00d4ff</code> (cyan)</td>
+              <td>Your word border, your turn indicator, primary buttons</td>
+            </tr>
+            <tr>
+              <td>Opponent accent</td>
+              <td><code>#7b2cbf</code> (purple)</td>
+              <td>Opponent's word border, opponent turn indicator</td>
+            </tr>
+            <tr>
+              <td>Selection state</td>
+              <td><code>#ff6b35</code> (orange)</td>
+              <td>Letter selection phase indicator and pulsing animation</td>
+            </tr>
+            <tr>
+              <td>Win</td>
+              <td><code>#2ed573</code> (green)</td>
+              <td>Victory messages</td>
+            </tr>
+            <tr>
+              <td>Lose</td>
+              <td><code>#ff4757</code> (red)</td>
+              <td>Defeat messages</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>UI Screens</h3>
+        <p>The game has six distinct screens, each shown at the appropriate point in the game lifecycle:</p>
+
+        <ol>
+          <li><strong>Menu Screen</strong> — Create or join a room. Clean, focused entry point.</li>
+          <li><strong>Waiting Screen</strong> — Displays the room code with a copy-to-clipboard button and a loading animation while waiting for an opponent.</li>
+          <li><strong>Game Screen</strong> — The main gameplay view with opponent's masked word (top, purple border), player's own word (bottom, cyan border), guess input, turn indicator, scores, and round info.</li>
+          <li><strong>Round End Screen</strong> — Shows the round winner, both words revealed, and a button to continue to the next round.</li>
+          <li><strong>Game End Screen</strong> — Final results with winner announcement, final scores, and a "Play Again" button.</li>
+          <li><strong>Disconnect Screen</strong> — Shown when the opponent disconnects, with a "Back to Menu" button.</li>
+        </ol>
+
+        <h3>Turn Indicators</h3>
+        <p>Clear visual feedback ensures players always know whose turn it is:</p>
+        <ul>
+          <li><strong>Cyan banner</strong>: "Your turn — guess the word!"</li>
+          <li><strong>Purple banner</strong>: "Opponent's turn — waiting..."</li>
+          <li><strong>Orange pulsing banner</strong>: "Select a letter to reveal" (selector phase)</li>
+        </ul>
+
+        <h3>Word Display</h3>
+        <p>Words are displayed in a monospace font with generous letter spacing. Unrevealed letters appear as underscores (<code>_</code>). Revealed letters appear in their correct positions. During the selection phase, the player's own word shows clickable letter boxes with hover effects.</p>
+
+        <h3>Responsive Design</h3>
+        <p>The UI adapts to screens as small as 480px wide. Layout, font sizes, and interactive elements scale appropriately for mobile play.</p>
+
+        <!-- GAME FLOW -->
+        <h2 id="game-flow">Full Game Flow</h2>
+
+        <h3>Lobby Phase</h3>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-number">1</div>
+            <div class="flow-content">
+              <p><strong>Player 1 creates a room.</strong> The server generates a unique 6-character alphanumeric room code (excluding confusing characters like 0/O, 1/I/L).</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">2</div>
+            <div class="flow-content">
+              <p><strong>Player 1 shares the code.</strong> The waiting screen displays the code prominently with a copy button.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">3</div>
+            <div class="flow-content">
+              <p><strong>Player 2 enters the code and joins.</strong> The server validates the code, adds Player 2 to the room, and starts the game.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>Round Phase</h3>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-number">1</div>
+            <div class="flow-content">
+              <p><strong>Words assigned.</strong> The server picks a random word for each player from the current round's word pool.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">2</div>
+            <div class="flow-content">
+              <p><strong>First guesser selected.</strong> The server randomly picks who guesses first.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">3</div>
+            <div class="flow-content">
+              <p><strong>Guess submitted.</strong> The guesser types a full word and submits. The guess is case-insensitive and whitespace-trimmed.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">4</div>
+            <div class="flow-content">
+              <p><strong>Correct?</strong> If yes, the guesser wins the round (+1 point). Both players see the round-end screen. If no, proceed to letter selection.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">5</div>
+            <div class="flow-content">
+              <p><strong>Letter selection.</strong> The opponent clicks one of their unrevealed letters to reveal it. The letter appears in the guesser's view.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">6</div>
+            <div class="flow-content">
+              <p><strong>Repeat.</strong> The guesser guesses again with more information. This loop continues until a correct guess.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>End Phase</h3>
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-number">1</div>
+            <div class="flow-content">
+              <p><strong>All 3 rounds complete.</strong> The server calculates the final winner using round score and tiebreaker.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">2</div>
+            <div class="flow-content">
+              <p><strong>Results displayed.</strong> Both players see the game-end screen with final scores and winner announcement.</p>
+            </div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-number">3</div>
+            <div class="flow-content">
+              <p><strong>Play again.</strong> Players can click "Play Again" to reload and start a new session.</p>
+            </div>
+          </div>
+        </div>
+
+        <h3>Edge Cases</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Player disconnects mid-game</td>
+              <td>Remaining player sees disconnect screen. Game is cleaned up on the server.</td>
+            </tr>
+            <tr>
+              <td>Invalid room code entered</td>
+              <td>Error message shown ("Room not found").</td>
+            </tr>
+            <tr>
+              <td>Room already full</td>
+              <td>Error message shown ("Room is full").</td>
+            </tr>
+            <tr>
+              <td>Empty or whitespace-only guess</td>
+              <td>Silently ignored (submit button is disabled when input is empty).</td>
+            </tr>
+            <tr>
+              <td>Guess on opponent's turn</td>
+              <td>Input is disabled; cannot submit.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
