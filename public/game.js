@@ -220,6 +220,15 @@ backToMenuBtn.addEventListener('click', () => {
 socket.on('room-created', ({ roomCode }) => {
   displayRoomCode.textContent = roomCode;
   showScreen('waiting');
+
+  // Generate QR code with join URL
+  const joinUrl = `${window.location.origin}?code=${roomCode}`;
+  const canvas = document.getElementById('qr-canvas');
+  QRCode.toCanvas(canvas, joinUrl, {
+    width: 180,
+    margin: 1,
+    color: { dark: '#1a1a2e', light: '#ffffff' }
+  });
 });
 
 // Room joined
@@ -332,3 +341,12 @@ socket.on('select-error', ({ error }) => {
 socket.on('opponent-disconnected', () => {
   showScreen('disconnect');
 });
+
+// Auto-join from URL parameter (e.g. scanned QR code)
+const urlParams = new URLSearchParams(window.location.search);
+const autoJoinCode = urlParams.get('code');
+if (autoJoinCode && autoJoinCode.length === 6) {
+  window.history.replaceState({}, '', window.location.pathname);
+  roomCodeInput.value = autoJoinCode.toUpperCase();
+  socket.emit('join-room', autoJoinCode.toUpperCase());
+}

@@ -33,6 +33,10 @@
         <div id="display-room-code" class="code-box">------</div>
         <button id="copy-code-btn" class="btn btn-small">Copy Code</button>
       </div>
+      <div class="qr-section">
+        <p class="qr-label">Or scan to join:</p>
+        <canvas id="qr-canvas"></canvas>
+      </div>
       <div class="loader"></div>
     </div>
 
@@ -114,6 +118,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="game.js"></script>
 </body>
