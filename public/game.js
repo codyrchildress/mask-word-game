@@ -33,6 +33,8 @@ const turnIndicator = document.getElementById('turn-indicator');
 const guessInput = document.getElementById('guess-input');
 const guessBtn = document.getElementById('guess-btn');
 const guessFeedback = document.getElementById('guess-feedback');
+const yourGuessesList = document.getElementById('your-guesses');
+const opponentGuessesList = document.getElementById('opponent-guesses');
 
 // Round end elements
 const roundResultTitle = document.getElementById('round-result-title');
@@ -104,6 +106,16 @@ function updateGameUI(state) {
     yourWordHint.textContent = 'You choose which letter to reveal when opponent guesses wrong';
     yourWordHint.classList.remove('highlight');
   }
+
+  // Update guess history
+  renderGuessHistory(yourGuessesList, state.yourGuesses || []);
+  renderGuessHistory(opponentGuessesList, state.opponentGuesses || []);
+}
+
+function renderGuessHistory(listEl, guesses) {
+  listEl.innerHTML = guesses.map(g =>
+    `<li class="${g.correct ? 'correct' : 'wrong'}">${g.guess}</li>`
+  ).join('') || '<li class="empty">No guesses yet</li>';
 }
 
 // Render the player's word with clickable letters when selecting

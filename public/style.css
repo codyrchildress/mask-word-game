@@ -448,6 +448,66 @@ input[type="text"]::placeholder {
   font-weight: bold;
 }
 
+/* Guess History */
+.guess-history {
+  display: flex;
+  gap: 15px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.history-column {
+  flex: 1;
+  background: #2a2a4a;
+  border-radius: 12px;
+  padding: 15px;
+  border: 1px solid #333;
+}
+
+.history-column h4 {
+  color: #888;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+
+.history-column ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.history-column li {
+  font-family: monospace;
+  font-size: 0.9rem;
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.history-column li.wrong {
+  color: #ff4757;
+}
+
+.history-column li.correct {
+  color: #2ed573;
+  font-weight: 600;
+}
+
+.history-column li.empty {
+  color: #555;
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: inherit;
+}
+
 /* Rules Section */
 .rules-section {
   margin-top: 30px;

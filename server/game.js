@@ -11,6 +11,7 @@ class Game {
     this.totalRevealed = {}; // socketId -> count (for tiebreaker)
     this.roundInProgress = false;
     this.waitingForLetterSelection = null; // socketId of player who needs to select a letter
+    this.guessHistory = {}; // socketId -> [{ guess, correct }]
   }
 
   addPlayer(socketId) {
@@ -29,6 +30,7 @@ class Game {
     this.playerOrder.push(socketId);
     this.scores[socketId] = 0;
     this.totalRevealed[socketId] = 0;
+    this.guessHistory[socketId] = [];
 
     return true;
   }
@@ -60,6 +62,11 @@ class Game {
       const randomIndex = Math.floor(Math.random() * wordList.length);
       this.players[socketId].word = wordList[randomIndex].toUpperCase();
       this.players[socketId].revealedIndices = [];
+    }
+
+    // Reset guess history for the round
+    for (const socketId of this.playerOrder) {
+      this.guessHistory[socketId] = [];
     }
 
     // Randomly decide who goes first
@@ -97,6 +104,8 @@ class Game {
     const opponentId = this.getOpponentId(socketId);
     const opponentWord = this.players[opponentId].word;
     const normalizedGuess = guess.toUpperCase().trim();
+
+    this.guessHistory[socketId].push({ guess: normalizedGuess, correct: normalizedGuess === opponentWord });
 
     if (normalizedGuess === opponentWord) {
       // Correct guess - win the round
@@ -242,7 +251,9 @@ class Game {
       opponentWordLength: opponentId ? this.getWordLength(opponentId) : 0,
       roundInProgress: this.roundInProgress,
       playerNum: this.players[forSocketId]?.playerNum,
-      hiddenIndices: this.getHiddenIndices(forSocketId)
+      hiddenIndices: this.getHiddenIndices(forSocketId),
+      yourGuesses: this.guessHistory[forSocketId] || [],
+      opponentGuesses: opponentId ? (this.guessHistory[opponentId] || []) : []
     };
   }
 }
