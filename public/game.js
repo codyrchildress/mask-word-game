@@ -33,6 +33,8 @@ const turnIndicator = document.getElementById('turn-indicator');
 const guessInput = document.getElementById('guess-input');
 const guessBtn = document.getElementById('guess-btn');
 const guessFeedback = document.getElementById('guess-feedback');
+const yourGuessesList = document.getElementById('your-guesses');
+const opponentGuessesList = document.getElementById('opponent-guesses');
 
 // Round end elements
 const roundResultTitle = document.getElementById('round-result-title');
@@ -104,6 +106,16 @@ function updateGameUI(state) {
     yourWordHint.textContent = 'You choose which letter to reveal when opponent guesses wrong';
     yourWordHint.classList.remove('highlight');
   }
+
+  // Update guess history
+  renderGuessHistory(yourGuessesList, state.yourGuesses || []);
+  renderGuessHistory(opponentGuessesList, state.opponentGuesses || []);
+}
+
+function renderGuessHistory(listEl, guesses) {
+  listEl.innerHTML = guesses.map(g =>
+    `<li class="${g.correct ? 'correct' : 'wrong'}">${g.guess}</li>`
+  ).join('') || '<li class="empty">No guesses yet</li>';
 }
 
 // Render the player's word with clickable letters when selecting
@@ -220,6 +232,15 @@ backToMenuBtn.addEventListener('click', () => {
 socket.on('room-created', ({ roomCode }) => {
   displayRoomCode.textContent = roomCode;
   showScreen('waiting');
+
+  // Generate QR code with join URL
+  const joinUrl = `${window.location.origin}?code=${roomCode}`;
+  const canvas = document.getElementById('qr-canvas');
+  QRCode.toCanvas(canvas, joinUrl, {
+    width: 180,
+    margin: 1,
+    color: { dark: '#1a1a2e', light: '#ffffff' }
+  });
 });
 
 // Room joined
@@ -332,3 +353,12 @@ socket.on('select-error', ({ error }) => {
 socket.on('opponent-disconnected', () => {
   showScreen('disconnect');
 });
+
+// Auto-join from URL parameter (e.g. scanned QR code)
+const urlParams = new URLSearchParams(window.location.search);
+const autoJoinCode = urlParams.get('code');
+if (autoJoinCode && autoJoinCode.length === 6) {
+  window.history.replaceState({}, '', window.location.pathname);
+  roomCodeInput.value = autoJoinCode.toUpperCase();
+  socket.emit('join-room', autoJoinCode.toUpperCase());
+}
